@@ -1,0 +1,54 @@
+package com.liinarodriguez.fanpay.application.usecase;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+import org.springframework.stereotype.Service;
+
+import com.liinarodriguez.fanpay.application.dto.BuyTokensRequest;
+import com.liinarodriguez.fanpay.application.dto.TransactionResponse;
+import com.liinarodriguez.fanpay.domain.model.Transaction;
+import com.liinarodriguez.fanpay.domain.model.Wallet;
+import com.liinarodriguez.fanpay.domain.repository.TransactionRepository;
+import com.liinarodriguez.fanpay.application.mapper.TransactionMapper;
+import com.liinarodriguez.fanpay.domain.repository.WalletRepository;
+import com.liinarodriguez.fanpay.domain.service.TokenCalculator;
+
+@Service
+public class PurchaseTokens {
+    private final WalletRepository walletRepository;
+    private final TransactionRepository transactionRepository;
+    private final TokenCalculator tokenCalculator;
+
+    public PurchaseTokens(WalletRepository walletRepository, TransactionRepository transactionRepository, TokenCalculator tokenCalculator) {
+        this.walletRepository = walletRepository;
+        this.transactionRepository = transactionRepository;
+        this.tokenCalculator = tokenCalculator;
+    }
+
+    public TransactionResponse execute(BuyTokensRequest request) {
+        Wallet wallet = walletRepository.findByUserId(request.getUserId())
+                .orElseThrow(() -> new RuntimeException("Wallet not found"));
+
+        
+        BigDecimal tokensToAdd = tokenCalculator.calculateTokens(request.getAmount());
+        if (tokensToAdd.compareTo(BigDecimal.ZERO) < 0 ) {
+            throw new IllegalArgumentException("Amount too low to purchase any tokens");
+        }
+
+        wallet.setBalance(wallet.getBalance().add (tokensToAdd));
+        walletRepository.save(wallet);
+
+        Transaction tx = new Transaction();
+        tx.setWalletId(wallet.getId());
+        tx.setUserId(wallet.getUserId());
+        tx.setAmount(request.getAmount());
+        tx.setType(Transaction.Type.PURCHASE);
+        tx.setDescription("Purchase");
+        tx.setCreatedAt(LocalDateTime.now());
+    
+        tx = transactionRepository.save(tx);
+
+        return TransactionMapper.toResponse(tx);
+    }
+}
