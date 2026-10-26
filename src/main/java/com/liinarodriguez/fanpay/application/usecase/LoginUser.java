@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import com.liinarodriguez.fanpay.application.dto.UserLoginRequest;
 import com.liinarodriguez.fanpay.application.dto.UserResponse;
 import com.liinarodriguez.fanpay.application.mapper.UserMapper;
+import com.liinarodriguez.fanpay.domain.exception.InvalidCredentialsException;
 import com.liinarodriguez.fanpay.domain.repository.UserRepository;
 import com.liinarodriguez.fanpay.domain.model.User;
 
@@ -21,12 +22,13 @@ public class LoginUser {
     }
 
     public UserResponse execute(UserLoginRequest request){
+        // Same error for unknown email and wrong password, so callers can't probe which emails exist
         User user = userRepository.findByEmail(request.getEmail())
-            .orElseThrow(() -> new RuntimeException("User not found"));
-        
-        
+            .orElseThrow(InvalidCredentialsException::new);
+
+
         if(!passwordEncoder.matches(request.getPassword(), user.getPassword())){
-            throw new IllegalArgumentException("Password does not match");
+            throw new InvalidCredentialsException();
         }
         
         return UserMapper.toResponse(user);

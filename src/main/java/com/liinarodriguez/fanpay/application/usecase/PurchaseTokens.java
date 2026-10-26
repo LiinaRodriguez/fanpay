@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.liinarodriguez.fanpay.application.dto.BuyTokensRequest;
 import com.liinarodriguez.fanpay.application.dto.TransactionResponse;
+import com.liinarodriguez.fanpay.domain.exception.NotFoundException;
 import com.liinarodriguez.fanpay.domain.model.Transaction;
 import com.liinarodriguez.fanpay.domain.model.Wallet;
 import com.liinarodriguez.fanpay.domain.repository.TransactionRepository;
@@ -30,7 +31,7 @@ public class PurchaseTokens {
     @Transactional
     public TransactionResponse execute(BuyTokensRequest request) {
         Wallet wallet = walletRepository.findByUserId(request.getUserId())
-                .orElseThrow(() -> new RuntimeException("Wallet not found"));
+                .orElseThrow(() -> new NotFoundException("Wallet not found"));
 
         
         BigDecimal tokensToAdd = tokenCalculator.calculateTokens(request.getAmount());

@@ -20,7 +20,7 @@ public class Wallet {
 
     public void deductFunds(BigDecimal amount){
         if(this.balance.compareTo(amount) < 0){
-            throw new IllegalArgumentException("Insuficient funds");
+            throw new IllegalArgumentException("Insufficient funds");
         }
         this.balance = this.balance.subtract(amount);
     }
