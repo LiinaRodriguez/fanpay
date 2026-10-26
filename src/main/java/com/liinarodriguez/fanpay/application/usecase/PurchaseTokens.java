@@ -1,6 +1,7 @@
 package com.liinarodriguez.fanpay.application.usecase;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 import org.springframework.stereotype.Service;
@@ -39,15 +40,15 @@ public class PurchaseTokens {
             throw new IllegalArgumentException("Amount too low to purchase any tokens");
         }
 
-        wallet.setBalance(wallet.getBalance().add (tokensToAdd));
+        wallet.addFunds(tokensToAdd);
         walletRepository.save(wallet);
 
         Transaction tx = new Transaction();
         tx.setWalletId(wallet.getId());
         tx.setUserId(wallet.getUserId());
-        tx.setAmount(request.getAmount());
+        tx.setAmount(tokensToAdd);
         tx.setType(Transaction.Type.PURCHASE);
-        tx.setDescription("Purchase");
+        tx.setDescription("Purchased for £" + request.getAmount().setScale(2, RoundingMode.HALF_UP));
         tx.setCreatedAt(LocalDateTime.now());
     
         tx = transactionRepository.save(tx);
