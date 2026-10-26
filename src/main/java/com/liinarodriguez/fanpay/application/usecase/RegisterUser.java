@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.liinarodriguez.fanpay.application.dto.UserRegistrationRequest;
 import com.liinarodriguez.fanpay.application.dto.UserResponse;
@@ -35,6 +36,7 @@ public class RegisterUser {
         this.passwordEncoder = new BCryptPasswordEncoder();
     }
 
+    @Transactional
     public UserResponse execute(UserRegistrationRequest request) {
         User user = UserMapper.toDomain(request);
         String hashedPassword = passwordEncoder.encode(user.getPassword());

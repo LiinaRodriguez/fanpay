@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.liinarodriguez.fanpay.application.dto.BuyTokensRequest;
 import com.liinarodriguez.fanpay.application.dto.TransactionResponse;
@@ -26,13 +27,14 @@ public class PurchaseTokens {
         this.tokenCalculator = tokenCalculator;
     }
 
+    @Transactional
     public TransactionResponse execute(BuyTokensRequest request) {
         Wallet wallet = walletRepository.findByUserId(request.getUserId())
                 .orElseThrow(() -> new RuntimeException("Wallet not found"));
 
         
         BigDecimal tokensToAdd = tokenCalculator.calculateTokens(request.getAmount());
-        if (tokensToAdd.compareTo(BigDecimal.ZERO) < 0 ) {
+        if (tokensToAdd.compareTo(BigDecimal.ZERO) <= 0 ) {
             throw new IllegalArgumentException("Amount too low to purchase any tokens");
         }
 

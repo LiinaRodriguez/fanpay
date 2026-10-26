@@ -1,8 +1,10 @@
 package com.liinarodriguez.fanpay.application.usecase;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.liinarodriguez.fanpay.application.dto.GiftTokensRequest;
 import com.liinarodriguez.fanpay.application.dto.TransactionResponse;
@@ -23,29 +25,46 @@ public class GiftTokens {
         this.walletRepository = walletRepository;
     }
 
+    @Transactional
     public TransactionResponse execute(GiftTokensRequest request){
+        if (request.getAmount() == null || request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Amount must be more than zero");
+        }
+        if (request.getUserId().equals(request.getRecipientUserId())) {
+            throw new IllegalArgumentException("Cannot gift tokens to yourself");
+        }
+
         Wallet senderWallet = walletRepository.findByUserId(request.getUserId())
             .orElseThrow(() -> new RuntimeException("User wallet not found"));
-        
-        
+
+
          Wallet receiverWallet = walletRepository.findByUserId(request.getRecipientUserId())
             .orElseThrow(() -> new RuntimeException("User wallet not found"));
-        
+
         senderWallet.deductFunds(request.getAmount());
         receiverWallet.addFunds(request.getAmount());
-        
+
         walletRepository.save(senderWallet);
         walletRepository.save(receiverWallet);
 
+        // Sender's record is negative so each user's history adds up to their balance
+        Transaction sent = buildGiftTransaction(senderWallet, request.getAmount().negate(), request.getMessage());
+        sent = transactionRepository.save(sent);
+
+        Transaction received = buildGiftTransaction(receiverWallet, request.getAmount(), request.getMessage());
+        transactionRepository.save(received);
+
+        return TransactionMapper.toResponse(sent);
+    }
+
+    private Transaction buildGiftTransaction(Wallet wallet, BigDecimal amount, String message) {
         Transaction tx = new Transaction();
-        tx.setWalletId(receiverWallet.getId());
-        tx.setAmount(request.getAmount());
+        tx.setWalletId(wallet.getId());
+        tx.setUserId(wallet.getUserId());
+        tx.setAmount(amount);
         tx.setType(Transaction.Type.GIFT);
-        tx.setDescription(request.getMessage());
+        tx.setDescription(message);
         tx.setCreatedAt(LocalDateTime.now());
-
-        tx = transactionRepository.save(tx);
-
-        return TransactionMapper.toResponse(tx);
+        return tx;
     }
 }
